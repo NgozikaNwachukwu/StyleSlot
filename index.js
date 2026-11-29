@@ -4,9 +4,17 @@ const express = require('express');
 const session = require('express-session');
 const path = require('path');
 const db = require('./db/connection');
+const { stripeWebhook } = require('./routes/payments');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Stripe webhook - must be before JSON middleware
+app.post(
+    '/api/payments/webhook',
+    express.raw({ type: 'application/json' }),
+    stripeWebhook
+);
 
 // Middleware
 app.use(express.json());
@@ -70,6 +78,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/appointments', require('./routes/appointments'));
 app.use('/api/reviews', require('./routes/reviews'));
 app.use('/api/admin', require('./routes/admin'));
+
 // Administrator access test
 const { requireAuth, requireAdmin } = require('./middleware/auth');
 

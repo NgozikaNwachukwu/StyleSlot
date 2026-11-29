@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const db = require('../db/connection');
+const { createCheckoutSession, getStripe } = require('../stripe');
 
 const {
     requireAuth,
@@ -55,6 +56,8 @@ router.post('/', requireAuth, requireClient, async (req, res) => {
 
     let connection;
     let transactionStarted = false;
+    let checkoutSession = null;
+    let commitAttempted = false;
 
     try {
 
@@ -340,86 +343,80 @@ router.post('/', requireAuth, requireClient, async (req, res) => {
             );
         }
 
-        // Create appointment
-        const [appointmentResult] =
-            await connection.query(`
-                INSERT INTO APPOINTMENT (
-                    Client_id,
-                    Variant_id,
-                    Start_datetime,
-                    End_datetime,
-                    Quoted_price,
-                    Status,
-                    Client_notes
-                )
-                VALUES (?, ?, ?, ?, ?, 'confirmed', ?)
-            `, [
-                clientId,
-                variantId,
-                startDateTime,
-                endDateTime,
-                price,
-                notes.trim() || null
-            ]);
+        // Card bookings reserve the slot until Stripe confirms the deposit.
+        const isCard = payment_method === 'card';
+        const depositCents = Math.round(Number(variant.Deposit_amount || 0) * 100);
+        if (isCard && (
+            !Number.isSafeInteger(depositCents) ||
+            depositCents <= 0 ||
+            depositCents > Math.round(Number(price) * 100)
+        )) {
+            throw bookingError(400,
+                'Online deposit unavailable. Please pay at the salon.');
+        }
 
-        const appointmentId =
-            appointmentResult.insertId;
+        // Do not offer a checkout that could outlast the appointment start.
+        if (isCard) {
+            const [window] = await connection.query(
+                'SELECT (? > TIMESTAMPADD(MINUTE, 36, NOW())) AS can_checkout',
+                [startDateTime]
+            );
+            if (!window[0].can_checkout) {
+                throw bookingError(409,
+                    'For appointments starting within 36 minutes, please pay at the salon.');
+            }
+        }
 
-        // Generate unique internal payment reference
-        // No real Stripe integration
+        const [appointmentResult] = await connection.query(`
+            INSERT INTO APPOINTMENT (
+                Client_id, Variant_id, Start_datetime, End_datetime,
+                Quoted_price, Status, Client_notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        `, [
+            clientId, variantId, startDateTime, endDateTime, price,
+            isCard ? 'requested' : 'confirmed', notes.trim() || null
+        ]);
+        const appointmentId = appointmentResult.insertId;
         const paymentReference =
             `${payment_method}_${crypto.randomBytes(16).toString('hex')}`;
 
-        // Cash is unpaid; card payment is simulated
-        const paymentStatus = payment_method === 'cash'
-            ? 'pending'
-            : 'succeeded';
+        if (isCard) {
+            checkoutSession = await createCheckoutSession({
+                appointmentId,
+                bookingReference: paymentReference,
+                amountCents: depositCents
+            });
+            if (!checkoutSession.id || !checkoutSession.url) {
+                throw new Error('Stripe did not return a checkout URL');
+            }
+        }
 
-        // Record payment
         await connection.query(`
             INSERT INTO PAYMENT (
-                Appointment_id,
-                Stripe_payment_id,
-                Payment_type,
-                Amount,
-                Currency,
-                Status,
-                Paid_at,
-                Payment_method
-            )
-            VALUES (
-                ?,
-                ?,
-                'balance',
-                ?,
-                'CAD',
-                ?,
-                CASE
-                    WHEN ? = 'succeeded'
-                    THEN NOW()
-                    ELSE NULL
-                END,
-                ?
-            )
+                Appointment_id, Stripe_payment_id, Payment_type,
+                Amount, Currency, Status, Paid_at, Payment_method,
+                Stripe_checkout_session_id
+            ) VALUES (?, ?, ?, ?, 'CAD', 'pending', NULL, ?, ?)
         `, [
-            appointmentId,
-            paymentReference,
-            price,
-            paymentStatus,
-            paymentStatus,
-            payment_method
+            appointmentId, paymentReference,
+            isCard ? 'deposit' : 'balance',
+            isCard ? depositCents / 100 : price,
+            payment_method, checkoutSession?.id || null
         ]);
 
-        // Save appointment and payment together
+        commitAttempted = true;
         await connection.commit();
         transactionStarted = false;
 
         return res.status(201).json({
             success: true,
             data: {
-                appointment_id: appointmentId
+                appointment_id: appointmentId,
+                checkout_url: checkoutSession?.url || null
             },
-            message: 'Appointment booked successfully'
+            message: isCard
+                ? 'Complete your deposit payment'
+                : 'Appointment booked successfully'
         });
 
     } catch (error) {
@@ -433,6 +430,14 @@ router.post('/', requireAuth, requireClient, async (req, res) => {
                     'Rollback error:',
                     rollbackError.code
                 );
+            }
+        }
+
+        if (checkoutSession?.id && !commitAttempted) {
+            try {
+                await getStripe().checkout.sessions.expire(checkoutSession.id);
+            } catch (cleanupError) {
+                console.error('Stripe checkout cleanup failed:', cleanupError.message);
             }
         }
 
@@ -642,6 +647,19 @@ router.put('/:id', requireAuth, requireClient, async (req, res) => {
             throw bookingError(409, 'Appointment cannot be rescheduled');
         }
 
+        // A pending Stripe reservation must not be moved while checkout is open.
+        const [pendingPayments] = await connection.query(`
+            SELECT Payment_id FROM PAYMENT
+            WHERE Appointment_id = ?
+                AND Stripe_checkout_session_id IS NOT NULL
+                AND Status = 'pending'
+            FOR UPDATE
+        `, [id]);
+        if (pendingPayments.length) {
+            throw bookingError(409,
+                'Complete your Stripe payment or wait for checkout to expire before rescheduling.');
+        }
+
         const [dates] = await connection.query(`
             SELECT
                 DATE_FORMAT(
@@ -775,6 +793,12 @@ router.delete('/:id', requireAuth, requireClient, async (req, res) => {
                 AND Client_id = ?
                 AND Status IN ('requested', 'confirmed')
                 AND Start_datetime > NOW()
+                AND NOT EXISTS (
+                    SELECT 1 FROM PAYMENT p
+                    WHERE p.Appointment_id = APPOINTMENT.Appointment_id
+                        AND p.Stripe_checkout_session_id IS NOT NULL
+                        AND p.Status = 'pending'
+                )
         `, [id, req.user.User_id]);
 
         if (!result.affectedRows) {
@@ -788,7 +812,7 @@ router.delete('/:id', requireAuth, requireClient, async (req, res) => {
             return res.status(rows.length ? 409 : 404).json({
                 success: false,
                 message: rows.length
-                    ? 'Appointment cannot be cancelled'
+                    ? 'Appointment cannot be cancelled. If Stripe checkout is pending, wait for it to expire or complete payment first.'
                     : 'Appointment not found'
             });
         }
