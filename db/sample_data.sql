@@ -205,3 +205,12 @@ INSERT INTO REVIEW VALUES
 (10, 4, NULL, '2026-10-23 18:30:00'),
 (12, 5, 'Best silk press in Toronto.', '2026-10-29 18:30:00'),
 (15, 4, 'Very patient with my thick hair.', '2026-11-08 08:30:00');
+
+-- Normalize Canadian phone numbers to match registration format
+UPDATE USER_ACCOUNT
+SET Phone = CONCAT(
+    '+1',
+    REGEXP_REPLACE(Phone, '[^0-9]', '')
+)
+WHERE REGEXP_REPLACE(Phone, '[^0-9]', '')
+      REGEXP '^[0-9]{10}$';

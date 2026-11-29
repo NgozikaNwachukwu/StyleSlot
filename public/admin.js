@@ -318,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (panelId === 'analytics') loadCharts();
 
-        if (panelId === 'reports') loadReport();
+        //if (panelId === 'reports') loadReport();
 
         if (panelId === 'services') loadServices();
     }
@@ -352,81 +352,86 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function invalidateReport() {
 
-        reportRequest++;
-        loadedReport = null;
+    reportRequest++;
+    loadedReport = null;
 
-        $('exportCsv').disabled = true;
-        $('exportPdf').disabled = true;
+    $('exportCsv').disabled = true;
+    $('exportPdf').disabled = true;
 
-        $('reportCount').textContent =
-            'Run the report to view updated results.';
+    $('reportCount').textContent =
+        'Run the report to view updated results.';
 
-        $('reportTable').querySelector('thead').replaceChildren();
-        $('reportTable').querySelector('tbody').replaceChildren();
+    $('reportTable').querySelector('thead').replaceChildren();
+    $('reportTable').querySelector('tbody').replaceChildren();
 
-        $('reportMessage').textContent = '';
-    }
+    $('reportMessage').className = 'section-message';
+    $('reportMessage').textContent = '';
+}
 
     async function loadReport() {
 
-        const requestId = ++reportRequest;
+    const requestId = ++reportRequest;
 
-        const view = $('viewSelect').value;
-        const search = $('reportSearch').value.trim();
+    const view = $('viewSelect').value;
+    const search = $('reportSearch').value.trim();
 
-        loadedReport = null;
+    loadedReport = null;
 
-        $('exportCsv').disabled = true;
-        $('exportPdf').disabled = true;
+    $('exportCsv').disabled = true;
+    $('exportPdf').disabled = true;
 
-        $('reportMessage').textContent = 'Loading report...';
+    $('reportMessage').className = 'section-message';
+    $('reportMessage').textContent = 'Loading report...';
 
-        try {
+    try {
 
-            const result = await request(
-                reportUrl(view, search)
-            );
+        const result = await request(
+            reportUrl(view, search)
+        );
 
-            if (requestId !== reportRequest) return;
+        if (requestId !== reportRequest) return;
 
-            const rows = rowsFrom(result);
-            const columns = columnsFrom(result, rows);
+        const rows = rowsFrom(result);
+        const columns = columnsFrom(result, rows);
 
-            renderTable(
-                $('reportTable'),
-                rows,
-                columns
-            );
+        renderTable(
+            $('reportTable'),
+            rows,
+            columns
+        );
 
-            $('reportCount').textContent =
-                `${rows.length} record(s) found`;
+        $('reportCount').textContent =
+            `${rows.length} record(s) found`;
 
-            $('reportMessage').textContent = '';
+        $('reportMessage').className = 'admin-message success';
+        $('reportMessage').textContent =
+            'Query executed successfully.';
 
-            loadedReport = { view, search };
+        loadedReport = { view, search };
 
-            $('exportCsv').disabled = false;
-            $('exportPdf').disabled = false;
+        $('exportCsv').disabled = false;
+        $('exportPdf').disabled = false;
 
-        } catch (error) {
+    } catch (error) {
 
-            if (requestId !== reportRequest) return;
+        if (requestId !== reportRequest) return;
 
-            if (handleAuthError(error)) return;
+        if (handleAuthError(error)) return;
 
-            renderTable($('reportTable'), [], []);
+        renderTable($('reportTable'), [], []);
 
-            $('reportCount').textContent = 'Report unavailable';
-            $('reportMessage').textContent = error.message;
-        }
+        $('reportCount').textContent = 'Report unavailable';
+
+        $('reportMessage').className = 'admin-message error';
+        $('reportMessage').textContent = error.message;
     }
+}
 
     $('loadReport').addEventListener('click', loadReport);
 
     $('viewSelect').addEventListener('change', () => {
-        invalidateReport();
-        loadReport();
-    });
+    invalidateReport();
+});
 
     $('reportSearch').addEventListener(
         'input',

@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -31,50 +32,102 @@
             <div class="auth-card">
 
                 <span class="eyebrow">JOIN STYLESLOT</span>
+
                 <h1>Create an account</h1>
+
                 <p class="auth-description">
                     Enter your details to get started.
                 </p>
 
-                <form id="registerForm">
+                <form id="registerForm" novalidate>
 
+                    <!-- Full name -->
                     <div class="form-group">
                         <label for="fullName">Full name</label>
+
                         <input
                             type="text"
                             id="fullName"
                             name="full_name"
-                            placeholder="Enter your full name"
+                            placeholder="Enter your first and last name"
                             autocomplete="name"
                             maxlength="100"
+                            aria-describedby="fullNameHint fullNameError"
                             required
                         >
+
+                        <small id="fullNameHint">
+                            Enter your first and last name.
+                        </small>
+
+                        <small
+                            id="fullNameError"
+                            class="field-error"
+                            aria-live="polite"
+                            hidden
+                        ></small>
                     </div>
 
+                    <!-- Email address -->
                     <div class="form-group">
                         <label for="email">Email address</label>
+
                         <input
                             type="email"
                             id="email"
                             name="email"
-                            placeholder="Enter your email"
+                            placeholder="name@example.com"
                             autocomplete="email"
+                            maxlength="254"
+                            aria-describedby="emailHint emailError"
                             required
                         >
+
+                        <small id="emailHint">
+                            Enter a valid email address that is not already registered.
+                        </small>
+
+                        <small
+                            id="emailError"
+                            class="field-error"
+                            aria-live="polite"
+                            hidden
+                        ></small>
                     </div>
 
+                    <!-- Phone number -->
                     <div class="form-group">
                         <label for="phone">Phone number</label>
+
                         <input
                             type="tel"
                             id="phone"
                             name="phone"
-                            placeholder="Enter your phone number"
+                            placeholder="e.g. +1 905 555 0123"
                             autocomplete="tel"
+                            inputmode="tel"
+                            maxlength="25"
+                            aria-describedby="phoneHint phoneError"
                             required
                         >
+
+                        <small id="phoneHint">
+                            Enter a 10-digit Canadian phone number or an international number with its country code.
+                        </small>
+
+                        <small>
+                            This number must not be linked to another account.
+                        </small>
+
+                        <small
+                            id="phoneError"
+                            class="field-error"
+                            aria-live="polite"
+                            hidden
+                        ></small>
                     </div>
 
+                    <!-- Password -->
                     <div class="form-group">
                         <label for="password">Password</label>
 
@@ -83,42 +136,133 @@
                                 type="password"
                                 id="password"
                                 name="password"
-                                placeholder="Create a password"
+                                placeholder="Create a strong password"
                                 autocomplete="new-password"
                                 minlength="8"
+                                maxlength="72"
+                                aria-describedby="passwordRequirements passwordError"
                                 required
                             >
-                            <button type="button" class="password-toggle">
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                aria-label="Show password"
+                            >
                                 Show
                             </button>
                         </div>
 
-                        <small>Use at least 8 characters.</small>
+                        <div
+                            class="password-requirements"
+                            id="passwordRequirements"
+                        >
+                            <p>Password must contain:</p>
+
+                            <ul>
+                                <li id="reqLength" class="requirement">
+                                    <span class="requirement-icon" aria-hidden="true">✕</span>
+                                    At least 8 characters
+                                </li>
+
+                                <li id="reqUppercase" class="requirement">
+                                    <span class="requirement-icon" aria-hidden="true">✕</span>
+                                    At least one uppercase letter (A-Z)
+                                </li>
+
+                                <li id="reqLowercase" class="requirement">
+                                    <span class="requirement-icon" aria-hidden="true">✕</span>
+                                    At least one lowercase letter (a-z)
+                                </li>
+
+                                <li id="reqNumber" class="requirement">
+                                    <span class="requirement-icon" aria-hidden="true">✕</span>
+                                    At least one number (0-9)
+                                </li>
+
+                                <li id="reqSpecial" class="requirement">
+                                    <span class="requirement-icon" aria-hidden="true">✕</span>
+                                    At least one special character (!, @, #, etc.)
+                                </li>
+                            </ul>
+                        </div>
+
+                        <small
+                            id="passwordError"
+                            class="field-error"
+                            aria-live="polite"
+                            hidden
+                        ></small>
                     </div>
 
+                    <!-- Confirm password -->
                     <div class="form-group">
-                        <label for="confirmPassword">Confirm password</label>
+                        <label for="confirmPassword">
+                            Confirm password
+                        </label>
 
                         <div class="password-wrapper">
                             <input
                                 type="password"
                                 id="confirmPassword"
-                                placeholder="Confirm your password"
+                                name="confirm_password"
+                                placeholder="Re-enter your password"
                                 autocomplete="new-password"
                                 minlength="8"
+                                maxlength="72"
+                                aria-describedby="confirmPasswordError confirmPasswordSuccess"
                                 required
                             >
-                            <button type="button" class="password-toggle">
+
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                aria-label="Show confirmed password"
+                            >
                                 Show
                             </button>
                         </div>
+
+                        <small
+                            id="confirmPasswordError"
+                            class="field-error"
+                            aria-live="polite"
+                            hidden
+                        >
+                            Passwords do not match.
+                        </small>
+
+                        <small
+                            id="confirmPasswordSuccess"
+                            class="field-success"
+                            aria-live="polite"
+                            hidden
+                        >
+                            Passwords match.
+                        </small>
                     </div>
 
-                    <div id="formMessage" class="form-message" hidden></div>
+                    <!-- Registration response -->
+                    <div
+                        id="formMessage"
+                        class="form-message"
+                        role="status"
+                        aria-live="polite"
+                        hidden
+                    ></div>
 
-                    <button type="submit" class="btn btn-primary auth-submit">
+                    <button
+                        type="submit"
+                        id="registerSubmit"
+                        class="btn btn-primary auth-submit"
+                        disabled
+                    >
                         Create Account
                     </button>
+
+                    <small class="submit-hint" id="submitHint">
+                        Complete all fields and meet the password requirements to create your account.
+                    </small>
 
                 </form>
 
@@ -137,5 +281,6 @@
     </footer>
 
     <script src="auth.js"></script>
+
 </body>
 </html>

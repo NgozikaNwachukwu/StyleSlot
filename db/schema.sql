@@ -1,4 +1,4 @@
--- SOFE 3700U Project Phase II - StyleSlot
+-- SOFE 3700U Project Phase III - StyleSlot
 -- Part A: Relational Schema (MySQL)
 
 DROP DATABASE IF EXISTS styleslot;
@@ -7,15 +7,16 @@ USE styleslot;
 
 CREATE TABLE USER_ACCOUNT (
     User_id INT NOT NULL AUTO_INCREMENT,
-    Email VARCHAR(120) NOT NULL,
+    Email VARCHAR(254) NOT NULL,
     Password_hash VARCHAR(100) NOT NULL,
-    First_name VARCHAR(50) NOT NULL,
-    Last_name VARCHAR(50) NOT NULL,
+    First_name VARCHAR(100) NOT NULL,
+    Last_name VARCHAR(100) NOT NULL,
     Phone VARCHAR(20),
     Role VARCHAR(10) NOT NULL,
     Created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (User_id),
     UNIQUE (Email),
+    CONSTRAINT uq_user_phone UNIQUE (Phone),
     CHECK (Role IN ('admin', 'stylist', 'client'))
 );
 
