@@ -1,4 +1,3 @@
-
 document.addEventListener('DOMContentLoaded', () => {
 
     const params = new URLSearchParams(window.location.search);
@@ -401,7 +400,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 'input[name="paymentMethod"]:checked'
             ).value;
 
-            await request('/api/appointments', {
+            // Create the appointment through the backend.
+            const bookingResult = await request('/api/appointments', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -417,6 +417,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
 
+            // Redirect to Stripe when a deposit is required.
+            if (bookingResult.requires_payment) {
+
+                if (!bookingResult.checkout_url) {
+                    throw new Error('Stripe Checkout is unavailable.');
+                }
+
+                window.location.href = bookingResult.checkout_url;
+                return;
+            }
+
+            // Show confirmation when no online deposit is required.
             $('bookingContent').hidden = true;
             $('successState').hidden = false;
 
