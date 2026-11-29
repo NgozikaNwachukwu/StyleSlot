@@ -95,41 +95,6 @@ body {
     margin: 0;
 }
 
-.weather-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    background: #F3E1E1;
-    border-radius: 12px;
-    padding: 28px;
-    margin-bottom: 45px;
-}
-
-.weather-card h2 {
-    font-family: 'Playfair Display', serif;
-    font-size: 26px;
-    margin: 10px 0;
-}
-
-.weather-card p {
-    color: #75635D;
-    font-size: 13px;
-}
-
-.weather-card small {
-    color: #75635D;
-    font-size: 11px;
-}
-
-.weather-right {
-    text-align: right;
-}
-
-.weather-right h2 {
-    font-size: 36px;
-    color: #874653;
-}
 
 .section-heading {
     display: flex;
@@ -403,14 +368,9 @@ button:disabled {
 }
 
 @media (max-width: 500px) {
-    .section-heading,
-    .weather-card {
+    .section-heading {
         flex-direction: column;
         align-items: flex-start;
-    }
-
-    .weather-right {
-        text-align: left;
     }
 
     .stat-card {

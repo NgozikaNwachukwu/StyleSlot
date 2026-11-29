@@ -583,45 +583,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rescheduleRequest++;
     });
 
-    $('weatherButton').addEventListener('click', async () => {
 
-        const button = $('weatherButton');
-
-        button.disabled = true;
-        button.textContent = 'Checking...';
-
-        try {
-            const result = await send('/api/weather', 'POST', {
-                city: 'Oshawa'
-            });
-
-            const weather = result.weather ?? result;
-
-            const temperature = weather.temperature;
-
-            $('weatherTemperature').textContent =
-                temperature !== undefined && temperature !== null
-                    ? `${temperature}°C`
-                    : '—';
-
-            $('weatherDescription').textContent =
-                weather.description ?? 'Current weather in Oshawa';
-
-            $('weatherUpdated').textContent =
-                weather.fetched_at
-                    ? `Updated: ${new Date(weather.fetched_at).toLocaleString()}`
-                    : '';
-
-        } catch (error) {
-            if (!handleAuthError(error)) {
-                $('weatherDescription').textContent =
-                    'Unable to retrieve weather. Please try again.';
-            }
-        } finally {
-            button.disabled = false;
-            button.textContent = 'Check Weather';
-        }
-    });
 
     $('logoutButton').addEventListener('click', async () => {
 
