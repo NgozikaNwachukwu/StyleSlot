@@ -4,17 +4,16 @@ const express = require('express');
 const session = require('express-session');
 const path = require('path');
 const db = require('./db/connection');
-const { stripeWebhook } = require('./routes/payments');
+
+const {
+    recoverPendingRefunds
+} = require('./services/stripeRecoveryService');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Stripe webhook - must be before JSON middleware
-app.post(
-    '/api/payments/webhook',
-    express.raw({ type: 'application/json' }),
-    stripeWebhook
-);
+// Stripe webhook
+app.use('/api/stripe', require('./routes/stripe'));
 
 // Middleware
 app.use(express.json());
@@ -80,7 +79,10 @@ app.use('/api/reviews', require('./routes/reviews'));
 app.use('/api/admin', require('./routes/admin'));
 
 // Administrator access test
-const { requireAuth, requireAdmin } = require('./middleware/auth');
+const {
+    requireAuth,
+    requireAdmin
+} = require('./middleware/auth');
 
 app.get('/api/admin/test', requireAuth, requireAdmin, (req, res) => {
     res.json({
@@ -89,7 +91,30 @@ app.get('/api/admin/test', requireAuth, requireAdmin, (req, res) => {
     });
 });
 
+// Run Stripe refund recovery safely
+async function runStripeRecovery() {
+    try {
+        await recoverPendingRefunds();
+    } catch (error) {
+        console.error(
+            'Automatic Stripe recovery error:',
+            error.message
+        );
+    }
+}
+
 // Start server
 app.listen(PORT, () => {
+
     console.log(`StyleSlot server running on port ${PORT}`);
+
+    // Recover pending refunds when the server starts
+    runStripeRecovery();
+
+    // Check pending refunds every 60 seconds
+    setInterval(runStripeRecovery, 60 * 1000);
+
+    console.log(
+        'Stripe refund recovery scheduled every 60 seconds'
+    );
 });

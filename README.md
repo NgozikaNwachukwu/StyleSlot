@@ -46,7 +46,8 @@ db/migrations/001_booking_payment.sql have been applied.
 
 Then execute:
 
-db/migrations/002_stripe_integration.sql
+db/migrations/003_stripe.sql
+db/migrations/004_stripe_refunds.sql
 
 Apply each required migration only once.
 
@@ -67,7 +68,7 @@ account as the configured Stripe secret key.
 Start the Stripe webhook listener:
 
 ```bash
-stripe listen --events checkout.session.completed,checkout.session.expired --forward-to localhost:3000/api/payments/webhook
+stripe listen --events checkout.session.completed,checkout.session.expired,refund.created,refund.updated,refund.failed --forward-to localhost:3000/api/stripe/webhook
 ```
 
 Copy the webhook signing secret into STRIPE_WEBHOOK_SECRET
@@ -121,3 +122,4 @@ Use a future expiration date and any three-digit CVC.
 The integration is designed for sandbox testing.
 Live payment processing, automatic refunds and production
 deployment have not been implemented or validated.
+

@@ -400,7 +400,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 'input[name="paymentMethod"]:checked'
             ).value;
 
-            const booking = await request('/api/appointments', {
+            // Create the appointment through the backend.
+            const bookingResult = await request('/api/appointments', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -416,14 +417,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
 
-            if (paymentMethod === 'card') {
-                if (!booking.checkout_url) {
-                    throw new Error('Stripe checkout is unavailable. Please check your appointments.');
+            // Redirect to Stripe when a deposit is required.
+            if (bookingResult.requires_payment) {
+
+                if (!bookingResult.checkout_url) {
+                    throw new Error('Stripe Checkout is unavailable.');
                 }
-                window.location.assign(booking.checkout_url);
+
+                window.location.href = bookingResult.checkout_url;
                 return;
             }
 
+            // Show confirmation when no online deposit is required.
             $('bookingContent').hidden = true;
             $('successState').hidden = false;
 
@@ -466,18 +471,6 @@ document.addEventListener('DOMContentLoaded', () => {
             updateSummary();
         }
     });
-
-    // Keep the existing radio buttons and replace the old demo wording.
-    const paymentText = document.createTreeWalker(
-        $('bookingForm'), NodeFilter.SHOW_TEXT
-    );
-    while (paymentText.nextNode()) {
-        const node = paymentText.currentNode;
-        node.nodeValue = node.nodeValue.replace(
-            /simulated card payment/gi, 'Pay deposit with Stripe (test mode)'
-        ).replace(/no real money (will be|is) charged/gi,
-            'No real money is charged in test mode');
-    }
 
     initialize();
 });
